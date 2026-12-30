@@ -18,7 +18,7 @@ router.get('/due', async (req, res) => {
   const uid = req.user.id
   const seen = await db.prepare('SELECT card_id, due_at FROM reviews WHERE user_id = ?').all(uid)
   const seenSet = new Set(seen.map((r) => r.card_id))
-  const nowTs = now()
+  const nowTs = Date.now()
 
   // Build a merged card lookup: built-in + custom
   const customCards = await getCustomCardsForUser(uid)
@@ -30,7 +30,7 @@ router.get('/due', async (req, res) => {
   }
 
   const due = seen
-    .filter((r) => r.due_at <= nowTs && mergedById[r.card_id])
+    .filter((r) => new Date(r.due_at).getTime() <= nowTs && mergedById[r.card_id])
     .map((r) => r.card_id)
   const fresh = mergedIds.filter((id) => !seenSet.has(id)).slice(0, NEW_PER_SESSION)
 
@@ -75,13 +75,14 @@ router.post('/grade', async (req, res) => {
   }
 
   const due = new Date(Date.now() + interval * 86400000).toISOString()
-  await db.prepare(
+  const saved = await db.prepare(
     `INSERT INTO reviews (user_id, card_id, ease, interval_days, reps, due_at, last_reviewed)
      VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(user_id, card_id) DO UPDATE SET ease=excluded.ease, interval_days=excluded.interval_days,
        reps=excluded.reps, due_at=excluded.due_at, last_reviewed=excluded.last_reviewed`
   ).run(uid, cardId, ease, interval, reps, due, now())
 
+  if(!saved.changes)return res.status(503).json({error:'Review was not saved.'})
   await recordActivity(uid)
   res.json({ ok: true, nextDays: interval })
 })

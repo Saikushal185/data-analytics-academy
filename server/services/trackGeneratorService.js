@@ -1,7 +1,7 @@
 import db from '../db.js'
 
 const OLLAMA_URL = process.env.OLLAMA_URL || 'http://127.0.0.1:11434'
-const OLLAMA_TRACK_MODEL = process.env.OLLAMA_TRACK_MODEL || 'qwen3-coder:latest'
+const OLLAMA_TRACK_MODEL = process.env.OLLAMA_TRACK_MODEL || process.env.OLLAMA_MODEL || 'qwen3-coder:latest'
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
 const GROK_MODEL = process.env.GROK_MODEL || 'grok-4'
 const XAI_API_URL = process.env.XAI_API_URL || 'https://api.x.ai/v1'
@@ -74,9 +74,16 @@ async function callOllama(prompt) {
   const res = await fetch(`${OLLAMA_URL}/api/generate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: OLLAMA_TRACK_MODEL, prompt, stream: false }),
-    signal: AbortSignal.timeout(3000)
-  }).catch(e => { throw new Error('Ollama unreachable'); })
+    body: JSON.stringify({
+      model: OLLAMA_TRACK_MODEL,
+      keep_alive: process.env.OLLAMA_KEEP_ALIVE,
+      prompt: prompt + '\nUse two modules with two concise lessons and one quiz question each. Use a zero-based correct_index.',
+      stream: false,
+      format: 'json',
+      options: { temperature: 0.35, num_predict: 3000 },
+    }),
+    signal: AbortSignal.timeout(240000)
+  }).catch(e => { throw new Error(e.name === 'TimeoutError' ? 'Course generation timed out.' : 'Ollama unreachable') })
   if (!res.ok) throw new Error(`Ollama HTTP ${res.status}: ${await res.text()}`)
   const data = await res.json()
   if (!data.response) throw new Error('Ollama returned an empty response.')
@@ -153,9 +160,9 @@ function normalizeTrack(topicName, parsed) {
       quiz_questions: (Array.isArray(mod.quiz_questions) ? mod.quiz_questions : []).map((q) => ({
         question: String(q.question || '').trim(),
         options: Array.isArray(q.options) ? q.options.slice(0, 4).map(String) : [],
-        correct_index: Number.isInteger(q.correct_index) ? q.correct_index : 0,
+        correct_index: Number.isInteger(q.correct_index) ? q.correct_index : -1,
         explanation: String(q.explanation || '').trim()
-      })).filter((q) => q.question && q.options.length === 4),
+      })).filter((q) => q.question && q.options.length === 4 && q.correct_index >= 0 && q.correct_index < 4 && new Set(q.options.map(o => o.trim().toLowerCase())).size === 4 && q.options.every(o => o.trim())),
       srs_cards: (Array.isArray(mod.srs_cards) ? mod.srs_cards : []).map((card) => ({
         front: String(card.front || '').trim(),
         back: String(card.back || '').trim()
@@ -166,14 +173,19 @@ function normalizeTrack(topicName, parsed) {
 
 export async function generateTrack(topicName) {
   const prompt = FULL_PROMPT(String(topicName || '').trim())
-  const providers = [callOllama, callGemini, callGrok]
+  const providers = [callOllama]
+  if (process.env.GEMINI_API_KEY) providers.push(callGemini)
+  if (process.env.GROK_API_KEY || process.env.XAI_API_KEY) providers.push(callGrok)
   let lastErr = null
 
   for (const provider of providers) {
     try {
       const raw = await provider(prompt)
       console.log('Successfully generated track content. Parsing JSON...')
-      return normalizeTrack(topicName, extractJson(raw))
+      const track = normalizeTrack(topicName, extractJson(raw))
+      if (track.modules.some(m => !m.lessons.length || !m.quiz_questions.length))
+        throw new Error('Generated course is missing lessons or quiz questions. Please try again.')
+      return track
     } catch (err) {
       console.warn(`Track generation provider failed: ${err.message}`)
       lastErr = err
@@ -198,7 +210,8 @@ function contentBlocks(lesson) {
     .map((p) => p.replace(/^<p>/i, '').replace(/<\/p>$/i, '').trim())
     .filter(Boolean)
 
-  for (const html of paragraphs) blocks.push({ html })
+  // Model output is untrusted. Only return text, never executable markup.
+  for (const html of paragraphs) blocks.push({ p: stripTags(html) })
   if (lesson.has_code && lesson.code_example) blocks.push({ code: lesson.code_example })
   if (lesson.note) blocks.push({ note: lesson.note })
   return blocks.length ? blocks : [{ p: stripTags(lesson.content) || lesson.title }]
@@ -215,6 +228,8 @@ function parseArrayJson(value) {
 
 function toTopic(track, modules, lessons, quizzes, cards) {
   const topicId = customTopicId(track.id)
+  const lessonByModule = new Map()
+  for (const l of lessons) if (!lessonByModule.has(l.module_id)) lessonByModule.set(l.module_id, topicId + '-lesson-' + l.id)
   const topicLessons = lessons.map((lesson) => ({
     id: `${topicId}-lesson-${lesson.id}`,
     title: lesson.title,
@@ -230,8 +245,9 @@ function toTopic(track, modules, lessons, quizzes, cards) {
     blurb: track.description,
     difficulty: track.difficulty,
     lessons: topicLessons,
-    quiz: quizzes.map((q) => ({
+    quiz: quizzes.filter(q => Number.isInteger(q.correct_index) && JSON.parse(q.options || '[]')[q.correct_index]).map((q) => ({
       id: `${topicId}-quiz-${q.id}`,
+      lessonId: lessonByModule.get(q.module_id),
       q: q.question,
       options: JSON.parse(q.options || '[]'),
       answer: q.correct_index,
@@ -364,7 +380,7 @@ export async function getCustomTracksForUser(userId) {
         module_id: modules[0]?.id || 0,
         question: q.question,
         options: JSON.stringify(q.options || []),
-        correct_index: q.correct_index ?? 0,
+        correct_index: q.correct_index ?? -1,
         explanation: q.explanation || ''
       }))
     }
@@ -418,6 +434,20 @@ export async function deleteCustomTrackForUser(userId, trackId) {
     await txDb.prepare('DELETE FROM custom_quiz_questions WHERE track_id = ? AND user_id = ?').run(trackId, userId)
     await txDb.prepare('DELETE FROM custom_lessons WHERE track_id = ? AND user_id = ?').run(trackId, userId)
     await txDb.prepare('DELETE FROM custom_modules WHERE track_id = ? AND user_id = ?').run(trackId, userId)
+    const saved = await txDb.prepare('SELECT state FROM learning_journeys WHERE user_id = ? FOR UPDATE').get(userId)
+    if (saved) {
+      const state = saved.state
+      for (const [key,position] of Object.entries(state.positions)){
+        if (position.topic === topicId) delete state.positions[key]
+      }
+      if (!state.positions[state.last]) state.last = null
+      state.profile.topics = state.profile.topics.filter(id=>id !== topicId)
+      if (state.plan) {
+        state.plan.steps = state.plan.steps.filter(step=>step.topic !== topicId)
+        state.plan.deferred = state.plan.deferred.filter(key=>!key.startsWith(topicId+'/'))
+      }
+      await txDb.prepare('UPDATE learning_journeys SET state = ?, revision = revision+1 WHERE user_id = ?').run(state,userId)
+    }
     const res = await txDb.prepare('DELETE FROM custom_tracks WHERE id = ? AND user_id = ?').run(trackId, userId)
     return res.changes
   })()

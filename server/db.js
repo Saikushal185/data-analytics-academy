@@ -1,18 +1,28 @@
 import pg from 'pg'
 const { Pool } = pg
 
-const pool = new Pool({
+export const pool = new Pool({
+  connectionTimeoutMillis: 4000,
+  options: '-c timezone=UTC',
   connectionString: process.env.DATABASE_URL || 'postgresql://localhost:5432/daa',
   ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false
 })
 
-// Initialize schema
-pool.query(`
+pool.on('error', err => console.error('Postgres connection lost', err.code))
+
+// Finish setup before accepting requests.
+await pool.query(`
   CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
     email TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+
+  CREATE TABLE IF NOT EXISTS learning_journeys (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    revision INTEGER NOT NULL DEFAULT 1,
+    state JSONB NOT NULL
   );
 
   CREATE TABLE IF NOT EXISTS progress (
@@ -140,6 +150,37 @@ pool.query(`
     explanation TEXT NOT NULL
   );
 
+  ALTER TABLE custom_tracks ADD COLUMN IF NOT EXISTS coach_cloud BOOLEAN NOT NULL DEFAULT false;
+
+  CREATE TABLE IF NOT EXISTS coach_skills (
+    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    skill_id TEXT NOT NULL,
+    track_id INTEGER REFERENCES custom_tracks(id) ON DELETE CASCADE,
+    label TEXT NOT NULL,
+    level INTEGER NOT NULL DEFAULT 1,
+    misses INTEGER NOT NULL DEFAULT 0,
+    verified_at TIMESTAMPTZ,
+    due_at TIMESTAMPTZ NOT NULL,
+    interval_days INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (user_id,skill_id)
+  );
+  CREATE TABLE IF NOT EXISTS coach_attempts (
+    id UUID PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    skill_id TEXT NOT NULL,
+    track_id INTEGER REFERENCES custom_tracks(id) ON DELETE CASCADE,
+    parent_id UUID UNIQUE,
+    question JSONB NOT NULL,
+    review_due TIMESTAMPTZ,
+    picked INTEGER,
+    outcome JSONB,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    answered_at TIMESTAMPTZ
+  );
+  CREATE INDEX IF NOT EXISTS coach_history ON coach_attempts(user_id,skill_id,created_at DESC);
+  CREATE UNIQUE INDEX IF NOT EXISTS coach_due_once ON coach_attempts(user_id,skill_id,review_due)
+    WHERE review_due IS NOT NULL;
+
   CREATE TABLE IF NOT EXISTS custom_srs_cards (
     id SERIAL PRIMARY KEY,
     module_id INTEGER NOT NULL,
@@ -151,7 +192,7 @@ pool.query(`
     ease_factor REAL DEFAULT 2.5,
     next_review TIMESTAMP DEFAULT NOW()
   );
-`).catch(console.error)
+`)
 
 export async function ensurePrefs(userId) {
   await pool.query('INSERT INTO user_prefs (user_id) VALUES ($1) ON CONFLICT DO NOTHING', [userId])
