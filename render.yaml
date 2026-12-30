@@ -1,4 +1,4 @@
-# Render.com blueprint — free web service with a persistent disk for SQLite.
+# Supply a PostgreSQL connection string when creating the service.
 services:
   - type: web
     name: data-analytics-academy
@@ -8,12 +8,10 @@ services:
     envVars:
       - key: JWT_SECRET
         generateValue: true
-      - key: DATA_DIR
-        value: /data
-      # Optional: point at a hosted Ollama for the AI tutor (leave unset to disable).
-      # - key: OLLAMA_URL
-      #   value: http://your-ollama-host:11434
-    disk:
-      name: data
-      mountPath: /data
-      sizeGB: 1
+      - key: DATABASE_URL
+        sync: false
+      - key: COACH_ENABLED
+        value: "false"
+      - key: COACH_CLOUD
+        value: "off"
+      # Set COACH_OLLAMA_URL to a trusted private service for local decisions.

@@ -31,9 +31,10 @@ async function chatStreamOllama({ messages, context }, onToken, signal) {
   const res = await fetch(`${OLLAMA_URL}/api/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, messages: buildMessages(messages, context), stream: true }),
-    signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]) // Quick timeout for connection
-  }).catch(e => { throw new Error('Ollama unreachable'); })
+    body: JSON.stringify({ model: MODEL, messages: buildMessages(messages, context), stream: true, keep_alive: process.env.OLLAMA_KEEP_ALIVE }),
+    // The signal also governs the response body. Allow cold starts and streamed answers.
+    signal: AbortSignal.any([signal, AbortSignal.timeout(120000)])
+  }).catch(e => { throw new Error(e.name === 'TimeoutError' ? 'Ollama timed out' : 'Ollama unreachable') })
   
   if (!res.ok || !res.body) throw new Error(`Ollama error ${res.status}`)
 
@@ -137,9 +138,14 @@ async function chatStreamGemini({ messages, context }, onToken, signal) {
 }
 
 export async function chatStream(args, onToken, signal) {
+  let started = false
   try {
-    return await chatStreamOllama(args, onToken, signal)
+    return await chatStreamOllama(args, token => {
+      started = true
+      onToken(token)
+    }, signal)
   } catch (err) {
+    if (signal.aborted || started) throw err
     if (process.env.GROK_API_KEY) {
       try { return await chatStreamGrok(args, onToken, signal) } 
       catch (e2) { console.error('Grok fallback failed:', e2) }

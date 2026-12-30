@@ -8,9 +8,11 @@
     "dev": "concurrently -n server,client -c blue,green \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
     "build": "npm --prefix client run build",
     "start": "node server/index.js",
-    "test": "node --test server/test/"
+    "start:local-ai": "node --env-file-if-exists=.env.local server/local-ai.js",
+    "test": "node --test server/test/*.test.mjs"
   },
   "devDependencies": {
-    "concurrently": "^9.0.1"
+    "concurrently": "^9.0.1",
+    "playwright-core": "^1.66.1"
   }
 }
