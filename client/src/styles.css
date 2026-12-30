@@ -63,7 +63,8 @@ html { -webkit-font-smoothing: antialiased; }
   background: var(--muted);
 }
 
-html, body { overflow-x: hidden; }
+/* Clip horizontal overflow without making body the scroll container for sticky navigation. */
+html, body { overflow-x: clip; }
 
 body {
   margin: 0;

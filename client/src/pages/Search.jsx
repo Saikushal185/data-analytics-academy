@@ -19,17 +19,17 @@ function buildIndex(content) {
     for (const [term, def] of t.aside?.terms || []) {
       items.push({ ...base, kind: 'Term', title: term, snippet: def, text: `${term} ${def}` })
     }
-    for (const q of t.quiz || []) items.push({ ...base, kind: 'Quiz', title: q.q, text: q.q })
-    for (const iv of t.interview || []) items.push({ ...base, kind: 'Interview', title: iv.q, text: iv.q })
+    for (const q of t.quiz || []) items.push({ ...base, kind: 'Quiz', anchor:'quiz', title: q.q, text: q.q })
+    for (const iv of t.interview || []) items.push({ ...base, kind: 'Interview', anchor:iv.id, title: iv.q, text: iv.q })
     if (t.capstone) items.push({ ...base, kind: 'Capstone', title: t.capstone.title, anchor: t.capstone.id, text: `${t.capstone.title} ${blockText(t.capstone.blocks)}` })
   }
   for (const c of content.sql.challenges) {
     const t = content.topics.find((x) => x.id === 'sql')
-    items.push({ topicId: 'sql', topicLabel: t.label, topicTitle: t.title, kind: 'SQL challenge', title: c.title, snippet: c.prompt, text: `${c.title} ${c.prompt}` })
+    items.push({ topicId: 'sql', topicLabel: t.label, topicTitle: t.title, kind: 'SQL challenge', anchor:c.id, title: c.title, snippet: c.prompt, text: `${c.title} ${c.prompt}` })
   }
   for (const e of content.python.exercises) {
     const t = content.topics.find((x) => x.id === 'python')
-    items.push({ topicId: 'python', topicLabel: t.label, topicTitle: t.title, kind: 'pandas exercise', title: e.title, snippet: e.prompt, text: `${e.title} ${e.prompt}` })
+    items.push({ topicId: 'python', topicLabel: t.label, topicTitle: t.title, kind: 'pandas exercise', anchor:e.id, title: e.title, snippet: e.prompt, text: `${e.title} ${e.prompt}` })
   }
   return items
 }

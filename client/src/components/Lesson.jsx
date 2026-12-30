@@ -1,6 +1,6 @@
 import { useProgress } from './ProgressContext.jsx'
 
-function Block({ block }) {
+export function Block({ block }) {
   if (block.h) return <h4 className="lesson-h">{block.h}</h4>
   if (block.p) return <p>{block.p}</p>
   if (block.html) return <p dangerouslySetInnerHTML={{ __html: block.html }} />

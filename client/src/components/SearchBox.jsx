@@ -11,13 +11,14 @@ export default function SearchBox() {
     if (location.pathname === '/search') {
       const params = new URLSearchParams(location.search)
       setQ(params.get('q') || '')
-    }
+    } else setQ('')
   }, [location])
 
   function onChange(e) {
     const value = e.target.value
     setQ(value)
     if (value.trim()) navigate(`/search?q=${encodeURIComponent(value)}`, { replace: location.pathname === '/search' })
+    else if (location.pathname === '/search') navigate('/search', { replace: true })
   }
 
   function onSubmit(e) {

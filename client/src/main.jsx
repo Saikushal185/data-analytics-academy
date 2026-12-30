@@ -9,6 +9,7 @@ import { StatsProvider } from './components/StatsContext.jsx'
 import { ProgressProvider } from './components/ProgressContext.jsx'
 import { ThemeProvider } from './components/ThemeContext.jsx'
 import './styles.css'
+import './academy/academy.css'
 
 // Register the service worker for offline support (production builds only).
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
