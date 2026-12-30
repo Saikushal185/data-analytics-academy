@@ -5,7 +5,7 @@ import { useAuth } from './AuthContext.jsx'
 const ContentContext = createContext(null)
 
 export function ContentProvider({ children }) {
-  const { isAuthed } = useAuth()
+  const { isAuthed,logout } = useAuth()
   const [baseContent, setBaseContent] = useState(null)
   const [customTopics, setCustomTopics] = useState([])
   const [error, setError] = useState(null)
@@ -15,9 +15,9 @@ export function ContentProvider({ children }) {
     try {
       setError(null)
       const base = await api.getContent()
+      const tracks = isAuthed ? await api.getCustomTracks() : []
+      setCustomTopics(tracks)
       setBaseContent(base)
-      if (isAuthed) setCustomTopics(await api.getCustomTracks())
-      else setCustomTopics([])
     } catch (e) {
       setError(e.message)
     }
@@ -53,8 +53,8 @@ export function ContentProvider({ children }) {
     }
   }, [baseContent, customTopics, generating, load])
 
-  if (error) return <div className="boot-msg">Could not load content: {error}. Is the server running?</div>
-  if (!content) return <div className="boot-msg">Loading…</div>
+  if (error) return <div className="boot-msg" role="alert">Could not load content: {error}. <button onClick={load}>Retry</button> {isAuthed&&<button onClick={logout}>Continue as guest</button>}</div>
+  if (!content) return <div className="boot-msg" role="status">Loading…</div>
 
   return <ContentContext.Provider value={content}>{children}</ContentContext.Provider>
 }

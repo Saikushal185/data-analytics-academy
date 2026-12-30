@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useProgress } from './ProgressContext.jsx'
 import { useAuth } from './AuthContext.jsx'
+import { useContent } from './ContentContext.jsx'
+import { CoachQuiz, Choices } from './CoachQuiz.jsx'
 import { api } from '../api.js'
 
 function Question({ item }) {
@@ -23,22 +25,7 @@ function Question({ item }) {
       <p className="quiz-prompt">
         {item.q} {isDone(item.id) && <span className="tick">Done</span>}
       </p>
-      <ul className="quiz-options">
-        {item.options.map((opt, i) => {
-          let cls = 'quiz-opt'
-          if (answered) {
-            if (i === item.answer) cls += ' opt-correct'
-            else if (i === picked) cls += ' opt-wrong'
-          }
-          return (
-            <li key={i}>
-              <button className={cls} disabled={answered} onClick={() => choose(i)}>
-                {opt}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      <Choices question={item} picked={picked} answer={answered ? item.answer : null} onPick={choose} />
       {answered && (
         <div className={`feedback ${correct ? 'fb-ok' : 'fb-no'}`}>
           <strong>{correct ? 'Correct!' : 'Not quite.'}</strong> {item.why}
@@ -48,8 +35,11 @@ function Question({ item }) {
   )
 }
 
-export default function Quiz({ items }) {
+export default function Quiz({ items, topic }) {
+  const { coachEnabled } = useContent()
+  const { email } = useAuth()
   if (!items || !items.length) return null
+  if (coachEnabled) return <CoachQuiz key={email || 'guest'} items={items} topic={topic} />
   return (
     <div className="quiz">
       {items.map((item) => (

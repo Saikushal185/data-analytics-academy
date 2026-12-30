@@ -1,0 +1,117 @@
+.coach-panel,
+.coach-next {
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin: 0 0 18px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.coach-next {
+  margin: 14px 0 0;
+}
+.coach-caption,
+.coach-row,
+.coach-actions,
+.coach-toggle,
+.coach-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.coach-caption {
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 650;
+  margin: 0;
+  flex-wrap: wrap;
+}
+.coach-caption span,
+.coach-choice b {
+  margin-left: auto;
+}
+.coach-caption svg {
+  flex-shrink: 0;
+}
+.coach-activity > .coach-caption {
+  margin-bottom: 10px;
+}
+.coach-panel p,
+.coach-next p {
+  margin: 7px 0 0;
+}
+.coach-row {
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding: 10px 0;
+  margin-top: 8px;
+}
+.coach-row small,
+.coach-next small,
+.coach-history {
+  display: block;
+  font-size: 0.82rem;
+  margin-top: 4px;
+}
+.coach-history {
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.coach-toggle {
+  align-items: baseline;
+  margin-top: 12px;
+}
+.coach-actions {
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.coach-actions a {
+  text-decoration: none;
+}
+.coach-error {
+  color: var(--no);
+  margin-top: 12px;
+}
+.coach-choice span {
+  font-size: 0.78rem;
+  border: 1px solid var(--border);
+  padding: 2px;
+  min-width: 23px;
+  border-radius: 5px;
+  text-align: center;
+}
+.coach-activity,
+.coach-panel {
+  overflow-wrap: anywhere;
+}
+.coach-activity .quiz-prompt {
+  scroll-margin-top: 100px;
+}
+.coach-activity button:focus-visible,
+.coach-panel button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (max-width: 520px) {
+  .coach-panel,
+  .coach-next {
+    padding: 12px;
+  }
+  .coach-actions .btn {
+    flex: 1 1 100%;
+    text-align: center;
+  }
+}
+
+/* The tutor normally floats over the scrolling workspace. Reserve a row on
+   narrow screens so the tutor never covers quiz or review actions. */
+@media (max-width: 1050px) {
+  .app:has(.coach-activity, .coach-panel) .main {
+    height: calc(100dvh - 56px);
+  }
+  .app:has(.coach-activity, .coach-panel) .tutor-fab {
+    bottom: 8px;
+    right: 16px;
+  }
+}

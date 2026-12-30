@@ -80,8 +80,8 @@ export default function TopicPage() {
 
       {topic.quiz && topic.quiz.length > 0 && (
         <section>
-          <h2 className="section-title">Quiz</h2>
-          <Quiz items={topic.quiz} />
+          <h2 id="quiz" className="section-title">Quiz</h2>
+          <Quiz key={topic.id} items={topic.quiz} topic={topic} />
         </section>
       )}
 

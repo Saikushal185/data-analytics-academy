@@ -5,7 +5,7 @@ import { useStats } from './StatsContext.jsx'
 import { useToast } from './ToastContext.jsx'
 import { recordActiveDay } from '../data/activity.js'
 
-const KEY = 'daa-progress-v1'
+export const KEY = 'daa-guest-progress-v2'
 const ProgressContext = createContext(null)
 
 function loadLocal() {
@@ -20,7 +20,8 @@ export function ProgressProvider({ children }) {
   const { isAuthed } = useAuth()
   const { applyStats } = useStats()
   const { addToast } = useToast()
-  const [done, setDone] = useState(loadLocal)
+  const [done, setDone] = useState(() => isAuthed ? {} : loadLocal())
+  const [ready,setReady]=useState(!isAuthed)
   const syncedFor = useRef(null)
 
   // Apply XP/badge feedback from a progress-mutation response.
@@ -37,10 +38,10 @@ export function ProgressProvider({ children }) {
 
   // Persist to localStorage as a cache/offline fallback.
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(done))
+    if (!isAuthed) localStorage.setItem(KEY, JSON.stringify(done))
   }, [done])
 
-  // On login, merge local progress into the server then hydrate from it.
+  // Guest data is transferred only after an explicit choice.
   useEffect(() => {
     if (!isAuthed) {
       syncedFor.current = null
@@ -48,23 +49,41 @@ export function ProgressProvider({ children }) {
     }
     if (syncedFor.current === 'authed') return
     syncedFor.current = 'authed'
-    const localIds = Object.keys(loadLocal())
     api
-      .mergeProgress(localIds)
+      .getProgress()
       .then((resp) => {
         setDone(Object.fromEntries(resp.items.map((id) => [id, true])))
         applyStats(resp.stats)
+        setReady(true)
       })
-      .catch(() => {})
+      .catch(() => setReady('error'))
   }, [isAuthed, applyStats])
 
+  const refreshProgress = useCallback(async () => {
+    if (!isAuthed) return
+    const resp=await api.getProgress()
+    setDone(Object.fromEntries(resp.items.map(id=>[id,true])))
+  }, [isAuthed])
+
+  const importGuest = async () => {
+    const resp = await api.mergeProgress(Object.keys(loadLocal()))
+    setDone(Object.fromEntries(resp.items.map(id=>[id,true])))
+    applyStats(resp.stats)
+  }
+
   const complete = useCallback(
-    (id) => {
-      setDone((d) => (d[id] ? d : { ...d, [id]: true }))
-      recordActiveDay()
-      if (isAuthed) api.addProgress(id).then(handleResp).catch(() => {})
+    async (id) => {
+      try {
+        if (isAuthed) handleResp(await api.addProgress(id))
+        setDone((d) => (d[id] ? d : { ...d, [id]: true }))
+        recordActiveDay()
+        return true
+      } catch {
+        addToast({title:'Course credit could not be saved. Try again.'})
+        return false
+      }
     },
-    [isAuthed, handleResp]
+    [isAuthed, handleResp, addToast]
   )
 
   const toggle = useCallback(
@@ -86,17 +105,21 @@ export function ProgressProvider({ children }) {
     [isAuthed, handleResp]
   )
 
-  const reset = useCallback(() => {
-    setDone((d) => {
-      if (isAuthed) Object.keys(d).forEach((id) => api.removeProgress(id).catch(() => {}))
-      return {}
-    })
-  }, [isAuthed])
+  const reset = useCallback(async () => {
+    try {
+      if (isAuthed) for (const id of Object.keys(done)) handleResp(await api.removeProgress(id))
+      setDone({})
+      return true
+    } catch {
+      addToast({title:'Progress reset interrupted. Refresh and retry.'})
+      return false
+    }
+  }, [isAuthed,done,handleResp,addToast])
 
   const isDone = useCallback((id) => !!done[id], [done])
 
   return (
-    <ProgressContext.Provider value={{ done, isDone, complete, toggle, reset }}>
+    <ProgressContext.Provider value={{ done, isDone, complete, toggle, reset, ready, importGuest, refreshProgress }}>
       {children}
     </ProgressContext.Provider>
   )
