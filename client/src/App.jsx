@@ -109,10 +109,11 @@ function Sidebar({ isOpen, onClose }) {
   )
 }
 
+import { Site, SiteFooter, siteRoutes } from './Site.jsx'
 import Academy from './academy/Academy.jsx'
 export default function App() {
   const content=useContent()
-  return content.journeyEnabled ? <Academy/> : <LegacyApp/>
+  return <Site>{content.journeyEnabled ? <Academy/> : <LegacyApp/>}</Site>
 }
 function LegacyApp() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -137,6 +138,7 @@ function LegacyApp() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/courses" element={<Home />} />
+              {siteRoutes}
               <Route path="/login" element={<Login />} />
               <Route path="/search" element={<Search />} />
               <Route path="/reference" element={<Reference />} />
@@ -145,6 +147,7 @@ function LegacyApp() {
               <Route path="/review" element={<Review />} />
               <Route path="/topic/:topicId" element={<TopicPage />} />
             </Routes>
+            <SiteFooter />
           </main>
           <RightRail />
         </div>

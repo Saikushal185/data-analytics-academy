@@ -15,6 +15,9 @@ RUN npm install
 
 # Copy source and build the client.
 COPY . .
+# Public metadata and the contact address are embedded in the client at build time.
+ARG SITE_URL
+ARG VITE_CONTACT_EMAIL
 RUN npm run build
 
 ENV NODE_ENV=production

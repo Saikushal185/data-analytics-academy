@@ -23,6 +23,7 @@ import { useContent } from '../components/ContentContext.jsx'
 import { useProgress } from '../components/ProgressContext.jsx'
 import { useTheme } from '../components/ThemeContext.jsx'
 import { useStats } from '../components/StatsContext.jsx'
+import { SiteFooter, siteRoutes } from '../Site.jsx'
 import Journey, { useJourney } from './Journey.jsx'
 import Today, { Preferences, CourseList } from './Today.jsx'
 import Workspace from './Workspace.jsx'
@@ -230,10 +231,11 @@ function Shell() {
             <Route path="/reference" element={<Reference />} />
             <Route path="/review" element={<Review />} />
             <Route path="/dashboard" element={<Progress />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            {siteRoutes}
           </Routes>
         </main>
         <Tutor />
+        <SiteFooter />
       </div>
     </div>
   )

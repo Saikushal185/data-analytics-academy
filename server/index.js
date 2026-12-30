@@ -47,8 +47,15 @@ app.use('/api/coach', coachRouter)
 // Serve the built client in production (npm run build → client/dist).
 const dist = join(__dirname, '..', 'client', 'dist')
 if (existsSync(dist)) {
-  app.use(express.static(dist))
-  app.get('*', (_req, res) => res.sendFile(join(dist, 'index.html')))
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'Unknown endpoint' }))
+  // Keep the router and static pages on the same extensionless URLs.
+  app.get(/^\/(?:topic\/)?[a-z0-9-]+(?:\/|\.html)$/, (req, res) => {
+    const path = req.path.replace(/(?:\/|\.html)$/, '')
+    res.redirect(308, (path === '/index' ? '/' : path) + req.url.slice(req.path.length))
+  })
+  app.use(express.static(dist, { extensions: ['html'], redirect: false }))
+  app.get(/^\/topic\/custom-\d+\/?$/, (_req, res) => res.sendFile(join(dist, 'topic/custom-0.html')))
+  app.get('*', (_req, res) => res.status(404).sendFile(join(dist, '404.html')))
 }
 
 app.listen(PORT, process.env.BIND_HOST || undefined, () => console.log(`API listening on http://localhost:${PORT}`))

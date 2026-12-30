@@ -8,6 +8,7 @@ import { Block } from '../components/Lesson.jsx'
 import SqlPlayground, { Challenge } from '../components/SqlPlayground.jsx'
 import { Exercise } from '../components/PyPlayground.jsx'
 import { useJourney } from './Journey.jsx'
+import { NotFound } from '../Site.jsx'
 import Practice from './Practice.jsx'
 
 export default function Workspace() {
@@ -35,7 +36,7 @@ export default function Workspace() {
       panel.scrollTop += item.top - bounds.top - (panel.clientHeight - item.height) / 2
     }
   }, [outline, topicId, loc.hash])
-  if (!t) return <Link to="/courses">Browse courses</Link>
+  if (!t) return <NotFound />
   const list = activities(content, t)
   if (!list.length)
     return (
