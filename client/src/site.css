@@ -104,3 +104,102 @@
 .academy :is(code, pre, .sql-editor, .py-editor) {
   font-variant-numeric: slashed-zero tabular-nums;
 }
+.academy .success-mark {
+  color: var(--accent);
+  overflow: visible;
+  vertical-align: -0.22em;
+}
+.coach-next .success-mark {
+  margin-right: 8px;
+}
+.success-mark .rays {
+  opacity: 0;
+  transform-origin: center;
+}
+
+@keyframes confirm-mark {
+  0% {
+    transform: scale(0.75) rotate(-8deg);
+  }
+  45% {
+    transform: scale(1.15) rotate(3deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes confirm-rays {
+  0% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  26% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+}
+@keyframes gather-light {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .success-mark.celebrate {
+    animation: confirm-mark 340ms ease-out;
+  }
+  .success-mark .rays {
+    animation: confirm-rays 440ms ease-out;
+  }
+  .academy :is(.launch, .primary, .btn-primary, .generate-btn):not(:disabled) {
+    position: relative;
+    overflow: hidden;
+    transition:
+      transform 135ms ease-out,
+      box-shadow 200ms ease;
+  }
+  .academy
+    :is(.launch, .primary, .btn-primary, .generate-btn):not(:disabled):is(:focus-visible, :hover)::before {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(114deg, transparent 34%, rgb(170 255 220 / 0.32), transparent 64%);
+    animation: gather-light 460ms ease-out both;
+  }
+  .academy :is(.launch, .primary, .btn-primary, .generate-btn):not(:disabled):active {
+    transform: scale(0.97);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 24%, transparent);
+    transition-duration: 65ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (max-width: 660px) and (min-height: 600px) {
+  .academy .reading > .actions:has(button) {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding-block: 10px calc(10px + env(safe-area-inset-bottom));
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+  }
+  .academy .reading {
+    scroll-margin-bottom: 138px;
+  }
+  html:has(.academy .reading) {
+    scroll-padding-bottom: 138px;
+  }
+}

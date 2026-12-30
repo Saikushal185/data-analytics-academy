@@ -5,12 +5,13 @@ import { useContent } from './ContentContext.jsx'
 
 // Derive a short page-context string for the model from the current route.
 function useContextLabel() {
-  const { pathname } = useLocation()
+  const { pathname,hash } = useLocation()
   const content = useContent()
   if (pathname.startsWith('/topic/')) {
     const id = pathname.split('/topic/')[1]
     const t = content.topics.find((x) => x.id === id)
-    return t ? `the "${t.title}" track` : null
+    const lesson=t?.lessons.find(l=>l.id===hash.slice(1))
+    return t ? [t.title,lesson?.title||hash==='#quiz'&&'practice quiz'].filter(Boolean).join(' · ') : null
   }
   if (pathname === '/reference') return 'the quick-reference / glossary page'
   if (pathname === '/dashboard') return 'their progress dashboard'
@@ -57,13 +58,35 @@ export default function Tutor() {
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const scrollRef = useRef(null)
+  const trigger = useRef(null)
+  const fab = useRef(null)
   const context = useContextLabel()
+  useEffect(()=>{
+    const show=()=>{
+      trigger.current = document.activeElement
+      setOpen(true)
+    }
+    const hide=e=>{if(e.key==='Escape')setOpen(false)}
+    window.addEventListener('academy-tutor',show)
+    window.addEventListener('keydown',hide)
+    return ()=>{window.removeEventListener('academy-tutor',show);window.removeEventListener('keydown',hide)}
+  },[])
 
   useEffect(() => {
-    if (open && status === null) {
+    if (!open && trigger.current === 'fab') {
+      trigger.current = null
+      fab.current?.focus({preventScroll: true})
+    } else if (!open && trigger.current) {
+      const previous = trigger.current
+      trigger.current = null
+      const target = previous.isConnected && previous.getClientRects().length && previous !== document.body
+        ? previous : document.querySelector('.mobile[aria-label="Open menu"]') || fab.current
+      target?.focus({ preventScroll: true })
+    }
+    if (open) {
       api.tutorStatus().then((s) => setStatus(s.available && s.installed !== false)).catch(() => setStatus(false))
     }
-  }, [open, status])
+  }, [open])
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
@@ -98,22 +121,22 @@ export default function Tutor() {
 
   if (!open) {
     return (
-      <button className="tutor-fab" onClick={() => setOpen(true)} title="Ask the AI tutor">
+      <button ref={fab} className="tutor-fab" onClick={() => {trigger.current = 'fab'; setOpen(true)}} title="Ask the AI tutor">
         Ask AI Tutor
       </button>
     )
   }
 
   return (
-    <div className="tutor-panel">
+    <div className="tutor-panel" role="dialog" aria-label="AI tutor">
       <div className="tutor-head">
         <strong>AI Tutor</strong>
         <span className="tutor-status">
-          {status === false ? 'offline (start Ollama)' : 'local model'}
+          {status === null ? 'Connecting…' : status ? 'Local model' : 'Offline · start Ollama'}
         </span>
         <button className="link-btn" onClick={() => setOpen(false)}>Close</button>
       </div>
-      <div className="tutor-msgs" ref={scrollRef}>
+      <div className="tutor-msgs" role="log" aria-label="Tutor conversation" ref={scrollRef}>
         {messages.length === 0 && (
           <div className="tutor-hint">
             Ask anything about SQL, stats, pandas, or your current lesson. Runs on your local model — answers may take a few seconds.
@@ -127,6 +150,7 @@ export default function Tutor() {
       </div>
       <form className="tutor-input" onSubmit={send}>
         <input
+          autoFocus aria-label="Ask the tutor"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask the tutor…"

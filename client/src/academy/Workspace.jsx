@@ -9,6 +9,7 @@ import SqlPlayground, { Challenge } from '../components/SqlPlayground.jsx'
 import { Exercise } from '../components/PyPlayground.jsx'
 import { useJourney } from './Journey.jsx'
 import { NotFound } from '../Site.jsx'
+import SuccessMark from './SuccessMark.jsx'
 import Practice from './Practice.jsx'
 
 export default function Workspace() {
@@ -181,6 +182,7 @@ function Activity({ a, t, p }) {
   const { complete, isDone } = useProgress()
   const content = useContent()
   const done = isDone(a.id)
+  const initiallyDone = useRef(done)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(false)
   const timer = useRef(),
@@ -250,7 +252,7 @@ function Activity({ a, t, p }) {
         </span>
         {done && (
           <span className="coach-tag" role="status">
-            <Check />
+            <SuccessMark animate={!initiallyDone.current} />
             Completed
           </span>
         )}

@@ -1,3 +1,4 @@
+import SuccessMark from './SuccessMark.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowRight, Compass } from 'lucide-react'
@@ -22,6 +23,7 @@ export default function Practice({ a, t }) {
   const answers = p.answers || {}
   const saved = answers[base?.id]
   const [question, show] = useState(review ? null : base)
+  const [celebrate, setCelebrate] = useState(false)
   const [result, setResult] = useState(!review ? saved : null)
   const [picked, pick] = useState(saved?.picked ?? null)
   const [suggestion, suggest] = useState(null)
@@ -144,6 +146,7 @@ export default function Practice({ a, t }) {
         throw Error('Please retry saving your course credit.')
       record(outcome, choice, item, baseMode || (review && !saved))
       if (!live.current) return
+      setCelebrate(outcome.correct)
       setResult(outcome)
       if (coachEnabled) {
         refreshSkills()
@@ -173,6 +176,7 @@ export default function Practice({ a, t }) {
     setPracticeError('')
     show(exercise)
     pick(null)
+    setCelebrate(false)
     setResult(null)
     attempt.current = exercise
     save(a, { attempt: isAuthed ? exercise.id : null, skill: base.id })
@@ -298,6 +302,7 @@ export default function Practice({ a, t }) {
         {result && (
           <div className="coach-next">
             <span role="status">
+              {result.correct && <SuccessMark animate={celebrate} />}
               <strong>{result.correct ? 'Correct. ' : 'Not quite. '}</strong>
               {result.why}
             </span>

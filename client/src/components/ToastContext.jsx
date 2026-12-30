@@ -15,7 +15,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={{ addToast }}>
       {children}
-      <div className="toast-wrap">
+      <div className="toast-wrap" aria-live="polite" aria-atomic="false">
         {toasts.map((t) => (
           <div key={t.id} className={`toast toast-${t.kind || 'info'}`}>
             {t.title && <strong>{t.title}</strong>}
