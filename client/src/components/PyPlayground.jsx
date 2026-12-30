@@ -41,9 +41,9 @@ function normalizeOutput(s) {
     .replace(/^\s+/, '')
 }
 
-function Exercise({ ex, preamble }) {
+export function Exercise({ ex, preamble, draft, saveDraft }) {
   const { isDone, complete } = useProgress()
-  const [code, setCode] = useState(ex.starter)
+  const [code, setCode] = useState(draft ?? ex.starter)
   const [output, setOutput] = useState(null)
   const [status, setStatus] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -79,7 +79,7 @@ function Exercise({ ex, preamble }) {
     <div className={`card challenge ${done ? 'is-done' : ''}`}>
       <h4>{ex.title} {done && <span className="tick">Done</span>}</h4>
       <p className="challenge-prompt">{ex.prompt}</p>
-      <textarea className="sql-editor" rows={4} value={code} onChange={(e) => setCode(e.target.value)} spellCheck={false} />
+      <textarea className="sql-editor" rows={4} value={code} aria-label="Python code" onChange={(e) => {setCode(e.target.value);saveDraft?.(e.target.value)}} spellCheck={false} />
       <div className="btn-row">
         <button className="btn btn-primary" onClick={run} disabled={busy}>{busy ? 'Running…' : 'Run & check'}</button>
         <button className="btn" onClick={() => setShowSol((s) => !s)}>{showSol ? 'Hide' : 'Show'} solution</button>

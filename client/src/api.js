@@ -29,7 +29,7 @@ async function request(path, { method = 'GET', body, auth = false } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`)
+  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), {status:res.status, data})
   return data
 }
 
@@ -37,7 +37,17 @@ export const api = {
   register: (email, password) => request('/auth/register', { method: 'POST', body: { email, password } }),
   login: (email, password) => request('/auth/login', { method: 'POST', body: { email, password } }),
 
+  journey: () => request('/journey',{auth:true}),
+  saveJourney: (revision,state) => request('/journey',{method:'PUT',auth:true,body:{revision,state}}),
+  balance: minutes => request('/journey/balance',{method:'POST',auth:true,body:{minutes}}),
+  coachResume: id => request('/coach/attempt/'+encodeURIComponent(id),{auth:true}),
   getContent: () => request('/content'),
+  coachProgress: () => request('/coach/progress', {auth:true}),
+  coachPermission: (trackId,allow) => request('/coach/permission',{method:'PUT',auth:true,body:{trackId,allow}}),
+  coachStart: (itemId,review = false) => request('/coach/start',{method:'POST',auth:true,body:{itemId,review}}),
+  coachAnswer: (id,option) => request('/coach/answer',{method:'POST',auth:true,body:{id,option}}),
+  coachPractice: id => request('/coach/practice', {method:'POST',auth:true,body:{id}}),
+  coachNext: id => request('/coach/next',{method:'POST',auth:true,body:{id}}),
 
   getProgress: () => request('/progress', { auth: true }),
   addProgress: (id) => request(`/progress/${encodeURIComponent(id)}`, { method: 'PUT', auth: true }),

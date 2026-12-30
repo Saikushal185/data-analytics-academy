@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api.js'
 import { useAuth } from '../components/AuthContext.jsx'
@@ -16,6 +16,9 @@ export default function Settings() {
   const [pw, setPw] = useState({ cur: '', next: '' })
   const [pwMsg, setPwMsg] = useState(null)
 
+  useEffect(()=>{
+    if(stats){setName(stats.displayName||''); setGoal(stats.dailyGoal||3)}
+  },[!!stats])
   if (!isAuthed) {
     navigate('/login')
     return null
@@ -49,6 +52,8 @@ export default function Settings() {
     if (!confirm('Delete your account and all progress? This cannot be undone.')) return
     try {
       await api.deleteAccount()
+      localStorage.removeItem('daa-active-days:' + email)
+      localStorage.removeItem('daa-recent-tracks:' + email)
       logout()
       navigate('/')
     } catch (err) {
@@ -58,7 +63,7 @@ export default function Settings() {
 
   return (
     <div className="settings-page">
-      <h1>Settings</h1>
+      <h1 className="legacy-heading">Settings</h1>
       <p className="topic-blurb">Signed in as {email}</p>
 
       <form className="card settings-form" onSubmit={savePrefs}>
@@ -78,7 +83,7 @@ export default function Settings() {
         </label>
         <div className="btn-row">
           <button className="btn btn-primary" type="submit">Save</button>
-          {msg && <span className="status">{msg}</span>}
+          {msg && <span className="status" role="status">{msg}</span>}
         </div>
       </form>
 
@@ -92,7 +97,7 @@ export default function Settings() {
         </label>
         <div className="btn-row">
           <button className="btn btn-primary" type="submit">Update password</button>
-          {pwMsg && <span className="status">{pwMsg}</span>}
+          {pwMsg && <span className="status" role="status">{pwMsg}</span>}
         </div>
       </form>
 

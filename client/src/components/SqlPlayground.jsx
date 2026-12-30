@@ -4,7 +4,7 @@ import { useContent } from './ContentContext.jsx'
 import { useProgress } from './ProgressContext.jsx'
 
 function ResultTable({ result, error }) {
-  if (error) return <div className="sql-error">{error}</div>
+  if (error) return <div className="sql-error" role="alert">{error}</div>
   if (!result) return null
   if (!result.columns.length) return <div className="sql-msg">Query ran. No rows returned.</div>
   return (
@@ -27,9 +27,9 @@ function ResultTable({ result, error }) {
   )
 }
 
-function Challenge({ ch }) {
+export function Challenge({ ch, draft, saveDraft }) {
   const { isDone, complete } = useProgress()
-  const [sql, setSql] = useState(ch.starter)
+  const [sql, setSql] = useState(draft ?? ch.starter)
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
   const [status, setStatus] = useState(null) // 'pass' | 'fail'
@@ -71,7 +71,7 @@ function Challenge({ ch }) {
         className="sql-editor"
         rows={6}
         value={sql}
-        onChange={(e) => setSql(e.target.value)}
+        aria-label="SQL query" onChange={(e) => {setSql(e.target.value);saveDraft?.(e.target.value)}}
         spellCheck={false}
       />
       <div className="btn-row">
@@ -91,7 +91,7 @@ function Challenge({ ch }) {
   )
 }
 
-export default function SqlPlayground() {
+export default function SqlPlayground({ freeOnly=false }) {
   const content = useContent()
   const [freeSql, setFreeSql] = useState('SELECT * FROM orders LIMIT 5;')
   const [freeResult, setFreeResult] = useState(null)
@@ -126,6 +126,7 @@ export default function SqlPlayground() {
         <textarea
           className="sql-editor"
           rows={4}
+          aria-label="Practice SQL query"
           value={freeSql}
           onChange={(e) => setFreeSql(e.target.value)}
           spellCheck={false}
@@ -136,8 +137,8 @@ export default function SqlPlayground() {
         <ResultTable result={freeResult} error={freeError} />
       </div>
 
-      <h3 className="section-h">Graded Challenges</h3>
-      {content.sql.challenges.map((ch) => (
+      {!freeOnly && <h3 className="section-h">Graded Challenges</h3>}
+      {!freeOnly && content.sql.challenges.map((ch) => (
         <Challenge key={ch.id} ch={ch} />
       ))}
     </div>

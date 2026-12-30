@@ -1,5 +1,6 @@
+import { NotFound } from '../Site.jsx'
 import { useEffect } from 'react'
-import { useParams, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useParams, useLocation, useNavigate } from 'react-router-dom'
 import { useContent } from '../components/ContentContext.jsx'
 import { recordVisit } from '../data/activity.js'
 import { topicProgress } from '../data/items.js'
@@ -31,7 +32,7 @@ export default function TopicPage() {
     if (el) requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }, [topic, location.hash])
 
-  if (!topic) return <Navigate to="/" replace />
+  if (!topic) return <NotFound />
 
   const p = topicProgress(content, topicId, isDone)
 
@@ -80,8 +81,8 @@ export default function TopicPage() {
 
       {topic.quiz && topic.quiz.length > 0 && (
         <section>
-          <h2 className="section-title">Quiz</h2>
-          <Quiz items={topic.quiz} />
+          <h2 id="quiz" className="section-title">Quiz</h2>
+          <Quiz key={topic.id} items={topic.quiz} topic={topic} />
         </section>
       )}
 

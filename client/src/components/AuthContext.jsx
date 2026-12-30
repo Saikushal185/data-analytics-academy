@@ -1,10 +1,15 @@
-import { createContext, useContext, useState, useCallback } from 'react'
+import { createContext, useContext, useState, useCallback, useEffect } from 'react'
 import { api, getEmail, getToken, setSession, clearSession } from '../api.js'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const [email, setEmail] = useState(getEmail())
+  useEffect(() => {
+    const onSession = e => { if (e.key === 'daa-token' || e.key === null) window.location.reload() }
+    window.addEventListener('storage', onSession)
+    return () => window.removeEventListener('storage', onSession)
+  }, [])
   const isAuthed = !!getToken() && !!email
 
   const login = useCallback(async (e, p) => {
@@ -25,7 +30,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ email, isAuthed, login, register, logout }}>
+    <AuthContext.Provider key={email || 'guest'} value={{ email, isAuthed, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   )

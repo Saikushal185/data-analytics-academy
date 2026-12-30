@@ -1,0 +1,205 @@
+.site-footer {
+  margin: 0 auto;
+  width: min(100%, 1264px);
+  padding: 0 clamp(16px, 4vw, 60px) calc(20px + env(safe-area-inset-bottom));
+  color: var(--muted);
+  font-size: 14px;
+}
+.site-footer nav,
+.storage-note,
+.storage-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.site-footer nav {
+  gap: 0 24px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+.site-footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+}
+.storage-note {
+  justify-content: space-between;
+  margin-bottom: 20px;
+  background: var(--panel-2);
+  padding: 20px;
+  gap: 16px;
+  border-radius: var(--radius);
+}
+.storage-note > div:first-child {
+  flex: 1 1 340px;
+}
+.storage-note strong {
+  color: var(--text);
+  font-size: 16px;
+}
+.storage-note p {
+  margin: 4px 0 0;
+}
+.storage-controls button {
+  flex: 1 1 auto;
+  font-size: 14px;
+  font-weight: 600;
+  appearance: none;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--muted);
+  padding: 9px 14px;
+  min-height: 44px;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.storage-controls button:is(:hover, [aria-pressed='true']) {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.storage-controls button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.info-page {
+  max-width: 68ch;
+  font-size: 16px;
+  line-height: 1.7;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.academy .info-page h1 {
+  margin-bottom: 0.45em;
+}
+.academy :is(.footnote, .topic-blurb) a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.academy .generate-form small {
+  grid-column: 1 / -1;
+}
+.info-page h2 {
+  margin: 1.6em 0 0.5em;
+  font-size: 21px;
+}
+.info-page p {
+  margin: 0 0 1em;
+}
+.info-page .storage-controls {
+  max-width: 370px;
+}
+.info-page .choice-state {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 12px;
+}
+:is(.info-page, .storage-note, .auth-sub) p a,
+.auth-sub a,
+.site-footer a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.academy :is(code, pre, .sql-editor, .py-editor) {
+  font-variant-numeric: slashed-zero tabular-nums;
+}
+.academy .success-mark {
+  color: var(--accent);
+  overflow: visible;
+  vertical-align: -0.22em;
+}
+.coach-next .success-mark {
+  margin-right: 8px;
+}
+.success-mark .rays {
+  opacity: 0;
+  transform-origin: center;
+}
+
+@keyframes confirm-mark {
+  0% {
+    transform: scale(0.75) rotate(-8deg);
+  }
+  45% {
+    transform: scale(1.15) rotate(3deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes confirm-rays {
+  0% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  26% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+}
+@keyframes gather-light {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .success-mark.celebrate {
+    animation: confirm-mark 340ms ease-out;
+  }
+  .success-mark .rays {
+    animation: confirm-rays 440ms ease-out;
+  }
+  .academy :is(.launch, .primary, .btn-primary, .generate-btn):not(:disabled) {
+    position: relative;
+    overflow: hidden;
+    transition:
+      transform 135ms ease-out,
+      box-shadow 200ms ease;
+  }
+  .academy
+    :is(.launch, .primary, .btn-primary, .generate-btn):not(:disabled):is(:focus-visible, :hover)::before {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(114deg, transparent 34%, rgb(170 255 220 / 0.32), transparent 64%);
+    animation: gather-light 460ms ease-out both;
+  }
+  .academy :is(.launch, .primary, .btn-primary, .generate-btn):not(:disabled):active {
+    transform: scale(0.97);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 24%, transparent);
+    transition-duration: 65ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (max-width: 660px) and (min-height: 600px) {
+  .academy .reading > .actions:has(button) {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding-block: 10px calc(10px + env(safe-area-inset-bottom));
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+  }
+  .academy .reading {
+    scroll-margin-bottom: 138px;
+  }
+  html:has(.academy .reading) {
+    scroll-padding-bottom: 138px;
+  }
+}

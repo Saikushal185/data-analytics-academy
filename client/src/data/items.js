@@ -1,18 +1,13 @@
-// Progress enumeration computed from the fetched content payload.
+import { activities } from './journey.js'
 // Trackable items per topic = lessons + quiz questions + interview questions +
 // capstone + (sql challenges / python exercises where applicable).
 
 export function itemsForTopic(content, topicId) {
   const topic = content.topics.find((t) => t.id === topicId)
   if (!topic) return []
-  const ids = []
-  for (const l of topic.lessons) ids.push(l.id)
-  for (const q of topic.quiz || []) ids.push(q.id)
-  for (const iv of topic.interview || []) ids.push(iv.id)
-  if (topic.capstone) ids.push(topic.capstone.id)
-  if (topicId === 'sql') for (const c of content.sql.challenges) ids.push(c.id)
-  if (topicId === 'python') for (const e of content.python.exercises) ids.push(e.id)
-  return ids
+  return activities(content, topic).flatMap((step) =>
+    step.type === 'Quiz' ? topic.quiz.map((q) => q.id) : [step.id]
+  )
 }
 
 export function topicProgress(content, topicId, isDone) {

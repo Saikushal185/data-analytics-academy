@@ -1,12 +1,14 @@
 // Lightweight localStorage activity log: active days (for streak / weekly count)
 // and recently-viewed tracks. All client-side, no backend needed.
 
+import {getEmail} from '../api.js'
+const scoped = key => key + ':' + (getEmail() || 'guest')
 const DAYS_KEY = 'daa-active-days'
 const VIEWED_KEY = 'daa-recent-tracks'
 
 function read(key) {
   try {
-    return JSON.parse(localStorage.getItem(key)) || []
+    return JSON.parse(localStorage.getItem(scoped(key))) || []
   } catch {
     return []
   }
@@ -20,7 +22,7 @@ export function recordActiveDay() {
   const d = today()
   if (!days.includes(d)) {
     days.push(d)
-    localStorage.setItem(DAYS_KEY, JSON.stringify(days))
+    localStorage.setItem(scoped(DAYS_KEY), JSON.stringify(days))
   }
 }
 
@@ -28,7 +30,7 @@ export function recordActiveDay() {
 export function recordVisit(topicId) {
   const prev = read(VIEWED_KEY).filter((id) => id !== topicId)
   prev.unshift(topicId)
-  localStorage.setItem(VIEWED_KEY, JSON.stringify(prev.slice(0, 5)))
+  localStorage.setItem(scoped(VIEWED_KEY), JSON.stringify(prev.slice(0, 5)))
 }
 
 export function getRecentTracks() {

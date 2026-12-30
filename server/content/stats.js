@@ -145,7 +145,7 @@ export const lessons = [
 
 export const quiz = [
   { id: 'q-stats-1', q: 'A p-value of 0.03 means:',
-    options: ['3% chance the null is true', 'The effect is large', 'If the null were true, data this extreme occurs ~3% of the time', '97% chance the alternative is true'],
+    options: ['3% chance the null is true', 'The effect is large', 'Under the null model, an outcome at least this extreme has probability 3%', '97% chance the alternative is true'],
     answer: 2, why: 'The p-value is P(data this extreme | H0 true) — not the probability a hypothesis is true, and not effect size.' },
   { id: 'q-stats-2', q: 'Ice cream sales correlate with drownings. Most likely:',
     options: ['Ice cream causes drowning', 'A confounder (hot weather) drives both', 'Drowning causes ice cream sales', 'Pure coincidence'],
@@ -156,10 +156,10 @@ export const quiz = [
   { id: 'q-stats-4', q: 'Significant (p=0.001) but lifts revenue 0.02%. You should:',
     options: ['Ship it — significance is what matters', 'Weigh practical significance; tiny effects may not be worth it', 'Rerun until p>0.05', 'Conclude the test broke'],
     answer: 1, why: 'Large samples make trivial effects significant. Statistical ≠ practical significance.' },
-  { id: 'q-stats-5', q: 'Your 50/50 experiment runs at 47/53. This indicates:',
+  { id: 'q-stats-5', q: 'Your 50/50 experiment records 47,000 users in A and 53,000 in B. What should you investigate?',
     options: ['Success', 'Sample ratio mismatch — assignment may be broken', 'High power', 'A confounder'],
     answer: 1, why: 'A split far from intended (SRM) signals a bug in assignment/logging — investigate before trusting metrics.' },
-  { id: 'q-stats-6', q: 'Testing 20 metrics at α=0.05, by chance you expect about:',
+  { id: 'q-stats-6', q: 'Testing 20 true null hypotheses at α=0.05, by chance you expect about:',
     options: ['0 false positives', '1 false positive', '5 false positives', '10 false positives'],
     answer: 1, why: '20 × 0.05 = 1 expected false positive. Correct with Bonferroni or FDR.' },
   { id: 'q-stats-7', q: 'To halve your standard error you must roughly:',

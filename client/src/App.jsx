@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Routes, Route, NavLink, Link, useNavigate } from 'react-router-dom'
+import { Routes, Route, NavLink, Link } from 'react-router-dom'
 import { useContent } from './components/ContentContext.jsx'
 import { topicProgress, overallProgress } from './data/items.js'
 import { useProgress } from './components/ProgressContext.jsx'
@@ -17,7 +17,7 @@ import Review from './pages/Review.jsx'
 import RightRail from './components/RightRail.jsx'
 import SearchBox from './components/SearchBox.jsx'
 import Tutor from './components/Tutor.jsx'
-import { useToast } from './components/ToastContext.jsx'
+import GenerateForm from './components/GenerateForm.jsx'
 
 function XpChip() {
   const { stats } = useStats()
@@ -53,61 +53,6 @@ function AccountArea() {
         <Link to="/login" className="link-btn">Sign in</Link>
       )}
     </div>
-  )
-}
-
-function GenerateForm() {
-  const content = useContent()
-  const { addToast } = useToast()
-  const navigate = useNavigate()
-  const [topic, setTopic] = useState('')
-  const [showForm, setShowForm] = useState(false)
-
-  async function handleSubmit(e) {
-    e.preventDefault()
-    const t = topic.trim()
-    if (!t) return
-    try {
-      const result = await content.generateCustomTopic(t)
-      if (result) {
-        setTopic('')
-        setShowForm(false)
-        addToast({ title: 'Topic generated' })
-        navigate(`/topic/${result.id}`)
-      }
-    } catch (err) {
-      addToast({ title: err.message || 'Generation failed. Is Ollama running?' })
-    }
-  }
-
-  if (!showForm) {
-    return (
-      <button className="generate-toggle" onClick={() => setShowForm(true)}>
-        + Generate
-      </button>
-    )
-  }
-
-  return (
-    <form className="generate-form" onSubmit={handleSubmit}>
-      <input
-        type="text"
-        className="generate-input"
-        placeholder="e.g. Machine Learning"
-        value={topic}
-        onChange={(e) => setTopic(e.target.value)}
-        disabled={content.generating}
-        autoFocus
-      />
-      <div className="generate-actions">
-        <button type="submit" className="generate-btn" disabled={content.generating || !topic.trim()}>
-          {content.generating ? 'Generating…' : 'Create'}
-        </button>
-        <button type="button" className="generate-cancel" onClick={() => setShowForm(false)} disabled={content.generating}>
-          Cancel
-        </button>
-      </div>
-    </form>
   )
 }
 
@@ -164,7 +109,13 @@ function Sidebar({ isOpen, onClose }) {
   )
 }
 
+import { Site, SiteFooter, siteRoutes } from './Site.jsx'
+import Academy from './academy/Academy.jsx'
 export default function App() {
+  const content=useContent()
+  return <Site>{content.journeyEnabled ? <Academy/> : <LegacyApp/>}</Site>
+}
+function LegacyApp() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const closeSidebar = () => setSidebarOpen(false)
 
@@ -174,7 +125,7 @@ export default function App() {
       <Sidebar isOpen={sidebarOpen} onClose={closeSidebar} />
       <div className="main">
         <div className="topbar">
-          <button className="hamburger-btn" onClick={() => setSidebarOpen(true)}>
+          <button className="hamburger-btn" aria-label="Open menu" onClick={() => setSidebarOpen(true)}>
             <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
               <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
             </svg>
@@ -186,6 +137,8 @@ export default function App() {
           <main className="content">
             <Routes>
               <Route path="/" element={<Home />} />
+              <Route path="/courses" element={<Home />} />
+              {siteRoutes}
               <Route path="/login" element={<Login />} />
               <Route path="/search" element={<Search />} />
               <Route path="/reference" element={<Reference />} />
@@ -194,6 +147,7 @@ export default function App() {
               <Route path="/review" element={<Review />} />
               <Route path="/topic/:topicId" element={<TopicPage />} />
             </Routes>
+            <SiteFooter />
           </main>
           <RightRail />
         </div>
